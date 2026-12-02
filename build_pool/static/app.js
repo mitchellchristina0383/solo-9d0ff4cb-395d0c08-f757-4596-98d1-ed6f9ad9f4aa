@@ -159,6 +159,83 @@ function renderHistory(state) {
   });
 }
 
+/* ------------------------------------------------------------- billing */
+
+function shortIso(text) {
+  return String(text || "").replace("T", " ").replace("+00:00", " UTC");
+}
+
+function buildLabel(line) {
+  const gen =
+    line.generation != null
+      ? ` <span class="pill peak">第 ${line.generation}/${line.generation_total} 代</span>`
+      : "";
+  return `#${line.build_id} ${escapeHtml(line.name)}${gen}`;
+}
+
+function renderBilling(state) {
+  const billing = state.billing;
+  if (!billing) return;
+  $("#period-num").textContent = `第 ${billing.period_id} 期（未结）`;
+  $("#period-opened").textContent = shortIso(billing.opened_at);
+  $("#period-slot-total").textContent = billing.total_slot_seconds;
+  $("#period-lic-total").textContent = billing.total_license_seconds;
+
+  const tbody = $("#period-table tbody");
+  tbody.innerHTML = "";
+  if (!billing.lines.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="5" style="color:var(--muted)">本期暂无已计量占用（新领用从生效时刻起计）。</td></tr>';
+  } else {
+    billing.lines.forEach((line) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td>${line.build_id}</td>` +
+        `<td>${buildLabel(line)}</td>` +
+        `<td>${line.slot_seconds}</td>` +
+        `<td>${line.license_seconds}</td>` +
+        `<td class="meta-cell">${shortIso(line.first_at)}<br/>→ ${shortIso(line.last_at)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  renderBills(state.bills || []);
+}
+
+function renderBills(bills) {
+  const wrap = $("#bills-list");
+  wrap.innerHTML = "";
+  if (!bills.length) {
+    wrap.innerHTML = '<p class="hint">还没有结过账。</p>';
+    return;
+  }
+  bills.forEach((bill) => {
+    const card = document.createElement("div");
+    card.className = "bill-card";
+    const rows = bill.lines.length
+      ? bill.lines
+          .map(
+            (line) =>
+              `<tr><td>${line.build_id}</td><td>${buildLabel(line)}</td>` +
+              `<td>${line.slot_seconds}</td><td>${line.license_seconds}</td></tr>`
+          )
+          .join("")
+      : '<tr><td colspan="4" style="color:var(--muted)">该期无计量用量。</td></tr>';
+    card.innerHTML =
+      `<div class="bill-head">` +
+      `<span class="bill-title">第 ${bill.period_id} 期账单</span>` +
+      `<span class="meta">${shortIso(bill.opened_at)} → ${shortIso(bill.closed_at)}</span>` +
+      `</div>` +
+      `<div class="table-wrap"><table class="bill-table">` +
+      `<thead><tr><th>#</th><th>名称</th><th>执行槽秒</th><th>许可证秒</th></tr></thead>` +
+      `<tbody>${rows}</tbody>` +
+      `<tfoot><tr><td colspan="2">合计</td>` +
+      `<td><b>${bill.total_slot_seconds}</b></td>` +
+      `<td><b>${bill.total_license_seconds}</b></td></tr></tfoot>` +
+      `</table></div>`;
+    wrap.appendChild(card);
+  });
+}
+
 function render(state) {
   latestState = state;
   setGauge("slots", state.used.slots, state.capacity.slots);
@@ -169,6 +246,7 @@ function render(state) {
   renderBuilds(state);
   renderOrder(state);
   renderHistory(state);
+  renderBilling(state);
 
   const shrinkForm = $("#shrink-form");
   if (shrinkForm && !shrinkForm.dataset.touched) {
@@ -369,6 +447,36 @@ $("#finish-form").addEventListener("submit", (event) => {
 });
 
 $("#refresh-btn").addEventListener("click", () => refresh({ quiet: false }));
+
+$("#checkout-btn").addEventListener("click", async () => {
+  const btn = $("#checkout-btn");
+  btn.disabled = true;
+  try {
+    const { response, body } = await api("/api/checkout", {
+      method: "POST",
+      body: "{}",
+    });
+    if (response.ok && body.ok) {
+      render(body.state);
+      if (body.repeated) {
+        toast(`本期尚无用量，已原样返回第 ${body.bill.period_id} 期原账单。`, "ok");
+      } else {
+        toast(
+          `第 ${body.bill.period_id} 期已结账：${body.bill.total_slot_seconds} 槽秒 / ` +
+            `${body.bill.total_license_seconds} 许可证秒；在跑构建已转入新一期继续计量。`,
+          "ok"
+        );
+      }
+    } else {
+      if (body.state) render(body.state);
+      toast(body.error || `结账失败（HTTP ${response.status}），本期继续累计。`, "err");
+    }
+  } catch (err) {
+    toast("网络错误：" + err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 $("#reset-btn").addEventListener("click", async () => {
   setBusy(1);

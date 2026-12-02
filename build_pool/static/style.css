@@ -178,8 +178,37 @@ td .pill { display: inline-block; padding: 2px 9px; border-radius: 20px; font-si
 .toast.ok { border-color: rgba(53,196,138,.5); }
 .toast.err { border-color: rgba(239,91,91,.6); }
 
+/* ------------------------------------------------------------- checkout */
+.checkout-card .period-head {
+  display: grid; grid-template-columns: auto auto 1fr; gap: 26px;
+  background: #10151d; border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 18px; margin-bottom: 14px;
+}
+.muted-label { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.period-num { font-size: 17px; font-weight: 700; }
+.period-time, .period-total { font-variant-numeric: tabular-nums; font-size: 15px; }
+.period-total b { color: var(--slot); }
+.period-total span { color: var(--lic); }
+.sub-title { margin: 20px 0 10px; font-size: 14px; color: var(--muted); }
+.meta-cell { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#checkout-btn { margin-bottom: 10px; }
+
+.bills { display: flex; flex-direction: column; gap: 14px; }
+.bill-card {
+  background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 16px;
+}
+.bill-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; margin-bottom: 10px; flex-wrap: wrap;
+}
+.bill-title { font-weight: 700; font-size: 15px; }
+.bill-head .meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bill-table tfoot td { border-top: 1px solid var(--line); border-bottom: none; font-size: 14px; }
+.bill-table tfoot b { color: var(--text); }
+
 @media (max-width: 860px) {
-  .two-col, .gauges, .row { grid-template-columns: 1fr; }
+  .two-col, .gauges, .row, .checkout-card .period-head { grid-template-columns: 1fr; }
   main { padding: 8px 16px 48px; }
   .topbar { padding: 20px 16px 8px; flex-direction: column; }
 }

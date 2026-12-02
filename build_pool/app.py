@@ -144,6 +144,37 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     def reset():
         return ok(store.seed_sample())
 
+    @app.post("/api/checkout")
+    def checkout():
+        """Settle the current shift period and return its itemised bill."""
+        try:
+            result = store.checkout()
+        except PoolError as exc:
+            return fail(exc)
+        bill, repeated = result["bill"], result["repeated"]
+        state = result["state"] if result["state"] is not None else store.snapshot()
+        return (
+            jsonify(
+                {
+                    "ok": True,
+                    "repeated": repeated,
+                    "bill": bill,
+                    "state": state,
+                }
+            ),
+            200,
+        )
+
+    @app.get("/api/bills/<int:period_id>")
+    def bill(period_id: int):
+        found = store.get_bill(period_id)
+        if found is None:
+            return (
+                jsonify({"ok": False, "error": f"第 {period_id} 期账单不存在"}),
+                404,
+            )
+        return jsonify({"ok": True, "bill": found})
+
     @app.get("/healthz")
     def healthz():
         return jsonify({"ok": True})

@@ -37,6 +37,7 @@
       <div class="tabs" role="tablist">
         <button class="tab active" role="tab" data-tab="start" aria-selected="true">① 启动构建 &amp; 缩容</button>
         <button class="tab" role="tab" data-tab="acquire" aria-selected="false">② 分次领用 &amp; 完工</button>
+        <button class="tab" role="tab" data-tab="checkout" aria-selected="false">③ 交班结账</button>
       </div>
 
       <div class="tabpane active" id="pane-start" role="tabpanel">
@@ -91,6 +92,45 @@
           </form>
         </div>
       </div>
+
+      <div class="tabpane" id="pane-checkout" role="tabpanel">
+        <div class="card checkout-card">
+          <h2>交班结账</h2>
+          <p class="hint">
+            按构建列出本期实际耗用的<b>执行槽秒</b>与<b>仿真许可证秒</b>
+            （实际占用量 × 占用时长，按各动作实际生效顺序切分入账）。结账后在跑构建照常运行，
+            结账前后的占用分计两期；对同一期重复结账只返回原账单。
+          </p>
+          <div class="period-head">
+            <div>
+              <div class="muted-label">当前账期</div>
+              <div class="period-num" id="period-num">–</div>
+            </div>
+            <div>
+              <div class="muted-label">本期起算</div>
+              <div class="period-time" id="period-opened">–</div>
+            </div>
+            <div>
+              <div class="muted-label">本期累计（槽秒 / 许可证秒）</div>
+              <div class="period-total"><b id="period-slot-total">0</b> / <span id="period-lic-total">0</span></div>
+            </div>
+          </div>
+          <button id="checkout-btn" class="primary" type="button">立即交班结账</button>
+          <span class="hint inline" id="checkout-note"></span>
+
+          <h3 class="sub-title">本期待结用量（按构建实例）</h3>
+          <div class="table-wrap">
+            <table id="period-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>名称</th><th>执行槽秒</th><th>许可证秒</th><th>首段 → 末段</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="panel">
@@ -117,6 +157,12 @@
       <p class="hint" id="order-intro">每个构建依次领足剩余峰值 → 完工 → 归还资源。</p>
       <ol class="order" id="order-list"></ol>
       <div class="verdict" id="verdict"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">历史账单</h2>
+      <p class="hint" id="bills-intro">已结账期的账单持久保存，重启后仍可查看；最新一期在最前。</p>
+      <div id="bills-list" class="bills"></div>
     </section>
 
     <section class="panel">
